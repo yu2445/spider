@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>spider电音工程学习平台</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f0e28;
+        --bg-alt: #1b1a3c;
+        --primary: #7a5cff;
+        --accent: #30f7d4;
+        --text: #f2f3ff;
+        --muted: #8f9bb3;
+        --card: rgba(18, 17, 48, 0.8);
+        --glass: rgba(15, 14, 40, 0.6);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        line-height: 1.7;
+        letter-spacing: 0.04em;
+        overflow-x: hidden;
+      }
+
+      .page-shell {
+        position: relative;
+        padding: 48px clamp(24px, 6vw, 96px);
+        overflow: hidden;
+      }
+
+      .noise-overlay {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        background-image: url("https://www.transparenttextures.com/patterns/asfalt-light.png");
+        opacity: 0.08;
+        mix-blend-mode: screen;
+      }
+
+      .grid-overlay::before,
+      .grid-overlay::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(
+            rgba(255, 255, 255, 0.04) 1px,
+            transparent 1px
+          ),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 120px 120px;
+        opacity: 0.3;
+        transform: skewY(-4deg);
+        z-index: -2;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 64px;
+        position: relative;
+        z-index: 2;
+        gap: 20px;
+      }
+
+      .logo {
+        font-size: 1.4rem;
+        font-weight: 600;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .logo span {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--accent), var(--primary));
+        box-shadow: 0 0 12px rgba(48, 247, 212, 0.7);
+      }
+
+      .nav-chip {
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 10px 18px;
+        border-radius: 999px;
+        backdrop-filter: blur(10px);
+        cursor: pointer;
+        transition: border-color 0.3s, color 0.3s;
+      }
+
+      .nav-chip:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .auth-toggle {
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 999px;
+        padding: 10px 20px;
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--text);
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .auth-toggle:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .auth-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(420px, 90vw);
+        height: 100vh;
+        background: rgba(8, 8, 24, 0.92);
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: -20px 0 60px rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(18px);
+        transform: translateX(100%);
+        transition: transform 0.4s ease;
+        z-index: 50;
+        padding: 36px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      .auth-panel.active {
+        transform: translateX(0);
+      }
+
+      .auth-panel h3 {
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-size: 1rem;
+        color: var(--muted);
+      }
+
+      .auth-panel form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .auth-panel label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        color: var(--muted);
+      }
+
+      .auth-panel input {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--text);
+      }
+
+      .auth-panel button[type="submit"] {
+        margin-top: 4px;
+        border-radius: 999px;
+        padding: 12px 18px;
+        border: none;
+        background: linear-gradient(120deg, var(--primary), var(--accent));
+        color: var(--bg);
+        cursor: pointer;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+      }
+
+      .auth-close {
+        align-self: flex-end;
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .auth-tabs {
+        display: flex;
+        gap: 12px;
+      }
+
+      .auth-tab {
+        flex: 1;
+        text-align: center;
+        padding: 10px 0;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        cursor: pointer;
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+      }
+
+      .auth-tab.active {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .auth-message {
+        font-size: 0.8rem;
+        color: var(--accent);
+        min-height: 1em;
+      }
+
+      .user-pill {
+        border: 1px solid rgba(48, 247, 212, 0.4);
+        padding: 8px 16px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--accent);
+        font-size: 0.85rem;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 48px;
+        align-items: center;
+        margin-bottom: 96px;
+        position: relative;
+      }
+
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: -80px;
+        background: radial-gradient(
+          circle at 60% 20%,
+          rgba(122, 92, 255, 0.35),
+          transparent 60%
+        );
+        z-index: -1;
+      }
+
+      .hero-copy h1 {
+        font-size: clamp(2.6rem, 6vw, 4.6rem);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 24px;
+      }
+
+      .hero-copy p {
+        color: var(--muted);
+        max-width: 540px;
+        margin-bottom: 32px;
+      }
+
+      .cta-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .cta-primary,
+      .cta-secondary {
+        border-radius: 999px;
+        padding: 14px 28px;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        cursor: pointer;
+        border: none;
+        transition: transform 0.3s ease, box-shadow 0.3s;
+      }
+
+      .cta-primary {
+        background: linear-gradient(120deg, var(--primary), var(--accent));
+        color: var(--bg);
+        box-shadow: 0 10px 30px rgba(122, 92, 255, 0.4);
+      }
+
+      .cta-secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .cta-primary:hover,
+      .cta-secondary:hover {
+        transform: translateY(-4px);
+      }
+
+      .hero-visual {
+        position: relative;
+        height: 360px;
+        border-radius: 32px;
+        overflow: hidden;
+        background: var(--bg-alt);
+      }
+
+      .hero-visual canvas,
+      .hero-visual svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hero-facts {
+        position: absolute;
+        bottom: 24px;
+        left: 24px;
+        right: 24px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .section-title {
+        font-size: 1.2rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3em;
+        margin-bottom: 28px;
+        color: var(--muted);
+      }
+
+      .grid-showcase {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 28px;
+        margin-bottom: 80px;
+      }
+
+      .project-card {
+        position: relative;
+        padding: 24px;
+        border-radius: 24px;
+        background: var(--card);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        overflow: hidden;
+        transition: transform 0.4s, border-color 0.4s;
+      }
+
+      .project-card:hover {
+        transform: translateY(-8px);
+        border-color: rgba(122, 92, 255, 0.6);
+      }
+
+      .project-card h3 {
+        font-size: 1.4rem;
+        margin-bottom: 8px;
+      }
+
+      .tag-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .tag {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .price-block {
+        font-size: 1.8rem;
+        font-weight: 600;
+        margin: 18px 0;
+      }
+
+      .card-cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .card-cta button {
+        background: transparent;
+        color: var(--accent);
+        border: none;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+
+      .timeline {
+        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        padding-left: 28px;
+        margin-bottom: 80px;
+      }
+
+      .timeline-step {
+        margin-bottom: 24px;
+        position: relative;
+      }
+
+      .timeline-step::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: linear-gradient(120deg, var(--accent), var(--primary));
+        position: absolute;
+        left: -35px;
+        top: 6px;
+        box-shadow: 0 0 18px rgba(48, 247, 212, 0.6);
+      }
+
+      .listen-zone {
+        background: linear-gradient(130deg, rgba(15, 14, 40, 0.7), rgba(27, 26, 60, 0.8));
+        border-radius: 32px;
+        padding: 32px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 80px;
+      }
+
+      .listen-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+
+      .audio-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .audio-item {
+        padding: 16px 20px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(10, 10, 20, 0.45);
+      }
+
+      .audio-item header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+        margin-bottom: 12px;
+      }
+
+      .audio-item audio {
+        width: 100%;
+      }
+
+      .faq {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 24px;
+        margin-bottom: 80px;
+      }
+
+      .faq-item {
+        padding: 20px;
+        border-radius: 20px;
+        background: rgba(8, 8, 18, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        padding-bottom: 60px;
+      }
+
+      .floating-particles {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+      }
+
+      .particle {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0.4;
+        animation: float 14s infinite ease-in-out;
+      }
+
+      @keyframes float {
+        0% {
+          transform: translate3d(0, 0, 0);
+          opacity: 0.3;
+        }
+        50% {
+          opacity: 0.8;
+        }
+        100% {
+          transform: translate3d(120px, -200px, 0);
+          opacity: 0;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .page-shell {
+          padding: 32px 20px;
+        }
+
+        header {
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .cta-group {
+          flex-direction: column;
+          align-items: stretch;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="noise-overlay"></div>
+    <div class="page-shell grid-overlay">
+      <div class="floating-particles" aria-hidden="true"></div>
+      <header>
+        <div class="logo"><span></span>spider 电音工程</div>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <div class="nav-chip">Catalog / 学习路径</div>
+          <button class="auth-toggle" id="authToggle">登录 / 注册</button>
+          <div class="user-pill" id="userPill" style="display: none"></div>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="section-title">SPIDER ELECTRONIC LAB</p>
+          <h1>即刻获取可拆解的电音工程</h1>
+          <p>
+            专为 Ableton、FL Studio、Logic Pro 打造的高精度工程文件。每个工程附带信号链注释与可视化节奏图，助你拆解顶级制作人的思路。
+          </p>
+          <div class="cta-group">
+            <button class="cta-primary">浏览工程</button>
+            <button class="cta-secondary">试听精选</button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <svg viewBox="0 0 600 400" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wave" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#30F7D4" stop-opacity="0" />
+                <stop offset="50%" stop-color="#30F7D4" stop-opacity="0.8" />
+                <stop offset="100%" stop-color="#7A5CFF" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <polyline
+              fill="none"
+              stroke="url(#wave)"
+              stroke-width="3"
+              stroke-linecap="round"
+              points="0,200 60,180 120,210 180,150 240,230 300,160 360,220 420,140 480,210 540,170 600,200"
+            >
+              <animate
+                attributeName="points"
+                dur="6s"
+                repeatCount="indefinite"
+                values="0,200 60,180 120,210 180,150 240,230 300,160 360,220 420,140 480,210 540,170 600,200;
+                        0,190 60,210 120,170 180,230 240,150 300,220 360,180 420,230 480,160 540,210 600,190;
+                        0,200 60,180 120,210 180,150 240,230 300,160 360,220 420,140 480,210 540,170 600,200"
+              ></animate>
+            </polyline>
+          </svg>
+          <div class="hero-facts">
+            <span>17 Premium Templates</span>
+            <span>可视化信号链 + MIDI 拆解</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="section-title">精选工程</p>
+        <div class="grid-showcase">
+          <article class="project-card">
+            <h3>Cyber Bloom</h3>
+            <div class="tag-row">
+              <span class="tag">Ableton</span>
+              <span class="tag">Future Bass</span>
+              <span class="tag">BPM 150</span>
+            </div>
+            <p>
+              包含多段宏控制与自定义 M4L 波形器，低频重新分层教学。
+            </p>
+            <div class="price-block">¥168</div>
+            <div class="card-cta">
+              <button>试听 Demo</button>
+              <button>获取工程 →</button>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <h3>Neon Steps</h3>
+            <div class="tag-row">
+              <span class="tag">FL Studio</span>
+              <span class="tag">Tech House</span>
+              <span class="tag">BPM 126</span>
+            </div>
+            <p>提供调制路由图层与自动化示例，适合结构拆解练习。</p>
+            <div class="price-block">¥142</div>
+            <div class="card-cta">
+              <button>试听 Demo</button>
+              <button>获取工程 →</button>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <h3>Chrome Bloom</h3>
+            <div class="tag-row">
+              <span class="tag">Logic Pro</span>
+              <span class="tag">Ambient</span>
+              <span class="tag">BPM 90</span>
+            </div>
+            <p>附带空间化工具链与无缝 Loop 过渡技巧注释。</p>
+            <div class="price-block">¥198</div>
+            <div class="card-cta">
+              <button>试听 Demo</button>
+              <button>获取工程 →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="timeline">
+        <p class="section-title">学习路径</p>
+        <div class="timeline-step">
+          <h4>01 / 解锁工程</h4>
+          <p>一键下载原轨道、分轨与工程备注，内含信号链截图。</p>
+        </div>
+        <div class="timeline-step">
+          <h4>02 / 拆解 + 复刻</h4>
+          <p>根据提示逐段 Solo，对照 MIDI & Automation 注释练习。</p>
+        </div>
+        <div class="timeline-step">
+          <h4>03 / 变体创作</h4>
+          <p>应用提供的 Macro Template 与推荐插件链，快速延展属于你的 groove。</p>
+        </div>
+      </section>
+
+      <section class="listen-zone">
+        <div class="listen-header">
+          <p class="section-title">沉浸试听</p>
+          <span>实时波形预览 + BPM/Key 信息</span>
+        </div>
+        <div class="audio-list">
+          <div class="audio-item">
+            <header>
+              <strong>Cyber Bloom Preview</strong>
+              <span>BPM 150 · Key F#</span>
+            </header>
+            <audio controls preload="none">
+              <source src="https://www2.cs.uic.edu/~i101/SoundFiles/StarWars60.wav" type="audio/wav" />
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+          <div class="audio-item">
+            <header>
+              <strong>Neon Steps Groove</strong>
+              <span>BPM 126 · Key D</span>
+            </header>
+            <audio controls preload="none">
+              <source src="https://www2.cs.uic.edu/~i101/SoundFiles/CantinaBand60.wav" type="audio/wav" />
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+        </div>
+      </section>
+
+      <section class="faq">
+        <div class="faq-item">
+          <h4>文件格式</h4>
+          <p>提供 DAW 源文件、分轨 WAV、MIDI、宏控制截图及注释 PDF。</p>
+        </div>
+        <div class="faq-item">
+          <h4>售后支持</h4>
+          <p>购买后 30 天内可获得一次在线解析，支持项目迁移咨询。</p>
+        </div>
+        <div class="faq-item">
+          <h4>更新频率</h4>
+          <p>每月上新 2 套工程，老用户享受 8 折升级。</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>© 2025 spider electronic learning lab</span>
+        <span>Discord / Telegram 社区 · hi@spiderlab.audio</span>
+      </footer>
+    </div>
+
+    <div class="auth-panel" id="authPanel">
+      <button class="auth-close" id="authClose">关闭 ✕</button>
+      <h3>ACCOUNT ACCESS</h3>
+      <div class="auth-tabs">
+        <div class="auth-tab active" data-mode="login">登录</div>
+        <div class="auth-tab" data-mode="register">注册</div>
+      </div>
+      <form id="authForm">
+        <div>
+          <label for="authName">昵称</label>
+          <input id="authName" name="name" placeholder="如：DAW Explorer" />
+        </div>
+        <div>
+          <label for="authEmail">邮箱</label>
+          <input id="authEmail" name="email" type="email" required />
+        </div>
+        <div>
+          <label for="authPassword">密码</label>
+          <input id="authPassword" name="password" type="password" required />
+        </div>
+        <button type="submit">提交</button>
+        <p class="auth-message" id="authMessage"></p>
+      </form>
+    </div>
+
+    <script>
+      const particleLayer = document.querySelector(".floating-particles");
+      const particles = 28;
+      for (let i = 0; i < particles; i++) {
+        const dot = document.createElement("div");
+        dot.className = "particle";
+        dot.style.left = `${Math.random() * 100}%`;
+        dot.style.top = `${Math.random() * 100}%`;
+        dot.style.animationDuration = `${10 + Math.random() * 10}s`;
+        particleLayer.appendChild(dot);
+      }
+
+      const API_BASE = "http://localhost:4000/api";
+      const authPanel = document.getElementById("authPanel");
+      const authToggle = document.getElementById("authToggle");
+      const authClose = document.getElementById("authClose");
+      const authTabs = document.querySelectorAll(".auth-tab");
+      const authForm = document.getElementById("authForm");
+      const authMessage = document.getElementById("authMessage");
+      const userPill = document.getElementById("userPill");
+      let authMode = "login";
+      let currentUser = null;
+
+      const syncUserUI = () => {
+        if (currentUser) {
+          userPill.style.display = "flex";
+          userPill.textContent = `${currentUser.name} · ${currentUser.role}`;
+          authToggle.style.display = "none";
+        } else {
+          userPill.style.display = "none";
+          authToggle.style.display = "inline-flex";
+        }
+      };
+
+      authToggle.addEventListener("click", () => authPanel.classList.add("active"));
+      authClose.addEventListener("click", () => authPanel.classList.remove("active"));
+
+      authTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          authTabs.forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          authMode = tab.dataset.mode;
+          const nameField = document.getElementById("authName").parentElement;
+          nameField.style.display = authMode === "register" ? "block" : "none";
+          authMessage.textContent = "";
+        });
+      });
+
+      const submitAuth = async (payload) => {
+        const endpoint =
+          authMode === "register" ? "/auth/register" : "/auth/login";
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || "请求失败");
+        }
+        return res.json();
+      };
+
+      authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(authForm);
+        const payload = {
+          name: formData.get("name"),
+          email: formData.get("email"),
+          password: formData.get("password")
+        };
+        if (authMode === "login") {
+          delete payload.name;
+        }
+        authMessage.textContent = "处理中...";
+        try {
+          const data = await submitAuth(payload);
+          currentUser = data.profile;
+          authMessage.textContent = "认证成功，已连接后端接口。";
+          syncUserUI();
+          setTimeout(() => authPanel.classList.remove("active"), 800);
+        } catch (error) {
+          authMessage.textContent = error.message;
+        }
+      });
+
+      syncUserUI();
+    </script>
+  </body>
+</html>
+
+
